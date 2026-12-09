@@ -4,9 +4,7 @@ name: Build Prily Toys LIVE APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'PrilyToysLIVE-V2.zip'
-      - '.github/workflows/android.yml'
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -22,25 +20,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
       - name: Extract Android project
         run: |
           unzip -q PrilyToysLIVE-V2.zip -d project
-          GRADLEW=$(find project -type f -name gradlew | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "File gradlew tidak ditemukan"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> $GITHUB_ENV
+          ls -la project/PrilyToysLIVE_Android
 
       - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle -p project/PrilyToysLIVE_Android assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-APK
-          path: '**/build/outputs/apk/debug/*.apk'
-          if-no-files-found: error
+          name: PRILY-TOYS-LIVE-APK
+          path: project/PrilyToysLIVE_Android/app/build/outputs/apk/debug/app-debug.apk
